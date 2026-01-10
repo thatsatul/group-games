@@ -1,5 +1,7 @@
 package com.groupgames.controller;
 
+import com.groupgames.dto.AuthRequest;
+import com.groupgames.dto.AuthResponse;
 import com.groupgames.dto.LoginRequest;
 import com.groupgames.dto.LoginResponse;
 import com.groupgames.service.UserService;
@@ -22,6 +24,12 @@ public class UserController {
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(@RequestBody LoginRequest request) {
         LoginResponse response = userService.login(request);
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/auth")
+    public ResponseEntity<AuthResponse> authenticate(@RequestBody AuthRequest request) {
+        AuthResponse response = userService.validateToken(request.getToken());
         return ResponseEntity.ok(response);
     }
 }

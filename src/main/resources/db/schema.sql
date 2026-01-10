@@ -9,3 +9,16 @@ CREATE TABLE IF NOT EXISTS users (
 
 -- Create index on phone for faster lookups
 CREATE INDEX IF NOT EXISTS idx_users_phone ON users(phone);
+
+-- Create User Auth table for storing tokens
+CREATE TABLE IF NOT EXISTS user_auth (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token VARCHAR(1000) NOT NULL,
+    expires_at TIMESTAMP NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Create index on token for faster lookups
+CREATE INDEX IF NOT EXISTS idx_user_auth_token ON user_auth(token);
+CREATE INDEX IF NOT EXISTS idx_user_auth_user_id ON user_auth(user_id);
