@@ -3,6 +3,7 @@ package com.groupgames.service;
 import com.groupgames.dto.AuthResponse;
 import com.groupgames.dto.LoginRequest;
 import com.groupgames.dto.LoginResponse;
+import com.groupgames.dto.TokenValidationResult;
 import com.groupgames.model.User;
 import com.groupgames.model.UserAuth;
 import com.groupgames.repository.UserRepository;
@@ -10,7 +11,6 @@ import com.groupgames.repository.UserAuthRepository;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.util.Optional;
 
 @Service
 public class UserService {
@@ -20,11 +20,14 @@ public class UserService {
     private final JwtService jwtService;
     private final UserRepository userRepository;
     private final UserAuthRepository userAuthRepository;
+    private final TokenValidationService tokenValidationService;
 
-    public UserService(JwtService jwtService, UserRepository userRepository, UserAuthRepository userAuthRepository) {
+    public UserService(JwtService jwtService, UserRepository userRepository, 
+                       UserAuthRepository userAuthRepository, TokenValidationService tokenValidationService) {
         this.jwtService = jwtService;
         this.userRepository = userRepository;
         this.userAuthRepository = userAuthRepository;
+        this.tokenValidationService = tokenValidationService;
     }
 
     public LoginResponse login(LoginRequest request) {
@@ -44,30 +47,13 @@ public class UserService {
     }
 
     public AuthResponse validateToken(String token) {
-        Optional<UserAuth> userAuthOpt = userAuthRepository.findByToken(token);
+        TokenValidationResult validation = tokenValidationService.validateToken(token);
 
-        if (userAuthOpt.isEmpty()) {
-            return AuthResponse.failure("Token not found");
+        if (!validation.isValid()) {
+            return AuthResponse.failure(validation.getErrorMessage());
         }
 
-        UserAuth userAuth = userAuthOpt.get();
-
-        if (userAuth.getExpiresAt().isBefore(LocalDateTime.now())) {
-            return AuthResponse.failure("Token has expired");
-        }
-
-        User user = userAuth.getUser();
-
-        // Cross-check userId from JWT with user in database
-        try {
-            Long tokenUserId = jwtService.getUserIdFromToken(token);
-            if (!user.getId().equals(tokenUserId)) {
-                return AuthResponse.failure("Token userId mismatch");
-            }
-        } catch (Exception e) {
-            return AuthResponse.failure("Invalid token");
-        }
-
+        User user = validation.getUser();
         AuthResponse.UserInfo userInfo = new AuthResponse.UserInfo(user.getId(), user.getPhone());
 
         return AuthResponse.success(userInfo);
