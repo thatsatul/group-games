@@ -22,3 +22,16 @@ CREATE TABLE IF NOT EXISTS user_auth (
 -- Create index on token for faster lookups
 CREATE INDEX IF NOT EXISTS idx_user_auth_token ON user_auth(token);
 CREATE INDEX IF NOT EXISTS idx_user_auth_user_id ON user_auth(user_id);
+
+-- Create Dummy User table
+CREATE TABLE IF NOT EXISTS dummy_user (
+    id BIGSERIAL PRIMARY KEY,
+    first_name VARCHAR(100) NOT NULL,
+    last_name VARCHAR(100) NOT NULL,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Create index on user_id for faster lookups
+CREATE INDEX IF NOT EXISTS idx_dummy_user_user_id ON dummy_user(user_id);
