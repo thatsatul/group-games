@@ -34,7 +34,7 @@ public class UserService {
                     return userRepository.save(newUser);
                 });
 
-        String token = jwtService.generateToken(user.getPhone());
+        String token = jwtService.generateToken(user.getId(), user.getPhone());
         
         LocalDateTime expiresAt = LocalDateTime.now().plusDays(TOKEN_EXPIRY_DAYS);
         UserAuth userAuth = new UserAuth(user, token, expiresAt);
@@ -57,6 +57,17 @@ public class UserService {
         }
 
         User user = userAuth.getUser();
+
+        // Cross-check userId from JWT with user in database
+        try {
+            Long tokenUserId = jwtService.getUserIdFromToken(token);
+            if (!user.getId().equals(tokenUserId)) {
+                return AuthResponse.failure("Token userId mismatch");
+            }
+        } catch (Exception e) {
+            return AuthResponse.failure("Invalid token");
+        }
+
         AuthResponse.UserInfo userInfo = new AuthResponse.UserInfo(user.getId(), user.getPhone());
 
         return AuthResponse.success(userInfo);
